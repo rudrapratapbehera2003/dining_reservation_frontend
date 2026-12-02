@@ -5,7 +5,7 @@ import { useAuthStore } from '../../store/authStore'
 
 const MENU_BANNER_IMAGE='https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80'
 const CATEGORIES=['All','Starters','Main Course','Pizzas','Desserts','Beverages']
-const today=new Date().toISOString().slice(0,10)
+const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 
 export default function MenuPage(){
  const navigate=useNavigate();const user=useAuthStore(s=>s.user)
