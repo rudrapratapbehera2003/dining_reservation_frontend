@@ -1,82 +1,13 @@
-import { Card, Table, Badge, Button, Form, InputGroup } from 'react-bootstrap'
-import { FiSearch, FiEdit2, FiTrash2 } from 'react-icons/fi'
+import { useEffect, useMemo, useState } from 'react'
+import { Card, Table, Badge, Form, Button } from 'react-bootstrap'
+import { reservationsApi } from '../../api'
 
-const PLACEHOLDER = [
-  { id: 1024, customer: 'Priya Doe', date: 'Nov 19, 7:30 PM', table: 'T1', status: 'Confirmed' },
-  { id: 1023, customer: 'Amit Verma', date: 'Nov 19, 7:30 PM', table: 'T2', status: 'Pending' },
-  { id: 1021, customer: 'Sneha Kapoor', date: 'Nov 18, 8:00 PM', table: 'T3', status: 'Cancelled' },
-]
-
-const statusBadge = {
-  Confirmed: 'badge-confirmed',
-  Pending: 'badge-pending',
-  Cancelled: 'badge-cancelled',
+const STATUSES = ['PENDING','CONFIRMED','SEATED','COMPLETED','CANCELLED']
+export default function AdminReservations() {
+  const [rows,setRows]=useState([]); const [loading,setLoading]=useState(true); const [error,setError]=useState(''); const [status,setStatus]=useState('ALL'); const [search,setSearch]=useState('')
+  const load=async()=>{setLoading(true);setError('');try{const r=await reservationsApi.getAllAdmin();setRows(r?.data?.reservations||[])}catch(e){setError(e?.response?.data?.message||'Unable to load reservations.')}finally{setLoading(false)}}
+  useEffect(()=>{load()},[])
+  const filtered=useMemo(()=>rows.filter(r=>(status==='ALL'||r.status===status)&&[r._id,r.user_id,r.table_id,r.user_name].join(' ').toLowerCase().includes(search.toLowerCase())),[rows,status,search])
+  const update=async(id,next)=>{try{await reservationsApi.updateStatus(id,next);await load()}catch(e){setError(e?.response?.data?.message||'Could not update reservation status.')}}
+  return <div><div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4"><h2 className="section-title mb-0">Reservation Management</h2><Button size="sm" variant="outline-primary" onClick={load}>Refresh</Button></div><Card className="dr-card border-0"><Card.Body><div className="d-flex flex-wrap gap-2 mb-3"><Form.Select size="sm" style={{maxWidth:180}} value={status} onChange={e=>setStatus(e.target.value)}><option value="ALL">All statuses</option>{STATUSES.map(s=><option key={s}>{s}</option>)}</Form.Select><Form.Control size="sm" style={{maxWidth:260}} placeholder="Search reservation, user or table" value={search} onChange={e=>setSearch(e.target.value)}/></div>{error&&<div className="alert alert-danger">{error}</div>}{loading?<p>Loading reservations...</p>:<Table responsive hover className="align-middle mb-0"><thead className="table-light"><tr><th>Reservation</th><th>Customer ID</th><th>Date & Time</th><th>Table</th><th>Guests</th><th>Status</th><th>Update</th></tr></thead><tbody>{filtered.map(r=><tr key={r._id}><td className="text-break">{r._id}</td><td>{r.user_id}</td><td>{r.reservation_time?new Date(r.reservation_time).toLocaleString():'—'}</td><td>{r.table_number||r.table_id}</td><td>{r.guest_count}</td><td><Badge bg={r.status==='CONFIRMED'?'success':r.status==='CANCELLED'?'danger':'secondary'}>{r.status}</Badge></td><td><Form.Select size="sm" value={r.status} onChange={e=>update(r._id,e.target.value)} style={{minWidth:140}}>{STATUSES.map(s=><option key={s}>{s}</option>)}</Form.Select></td></tr>)}</tbody></Table>}{!loading&&filtered.length===0&&<p className="text-muted mt-3 mb-0">No reservations found.</p>}</Card.Body></Card></div>
 }
-
-const AdminReservations = () => {
-  return (
-    <div>
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="section-title mb-0">Reservation Management</h2>
-      </div>
-
-      <Card className="dr-card border-0">
-        <Card.Body>
-          <div className="d-flex flex-wrap gap-2 mb-3">
-            <Form.Select size="sm" style={{ width: 140 }}>
-              <option>All Status</option>
-              <option>Confirmed</option>
-              <option>Pending</option>
-              <option>Cancelled</option>
-            </Form.Select>
-            <Form.Select size="sm" style={{ width: 140 }}>
-              <option>All Dates</option>
-            </Form.Select>
-            <InputGroup size="sm" style={{ width: 220 }}>
-              <Form.Control placeholder="Search..." />
-              <Button variant="outline-secondary">
-                <FiSearch />
-              </Button>
-            </InputGroup>
-          </div>
-
-          <Table responsive hover className="align-middle mb-0">
-            <thead className="table-light">
-              <tr>
-                <th>#</th>
-                <th>Customer</th>
-                <th>Date & Time</th>
-                <th>Table</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {PLACEHOLDER.map((r) => (
-                <tr key={r.id}>
-                  <td>#{r.id}</td>
-                  <td>{r.customer}</td>
-                  <td>{r.date}</td>
-                  <td>{r.table}</td>
-                  <td>
-                    <Badge className={statusBadge[r.status]}>{r.status}</Badge>
-                  </td>
-                  <td>
-                    <Button size="sm" variant="outline-primary" className="me-1">
-                      <FiEdit2 />
-                    </Button>
-                    <Button size="sm" variant="outline-danger">
-                      <FiTrash2 />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card.Body>
-      </Card>
-    </div>
-  )
-}
-
-export default AdminReservations
