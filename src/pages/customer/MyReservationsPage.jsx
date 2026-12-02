@@ -29,10 +29,7 @@ const MyReservationsPage = () => {
     return filter === 'all' || (filter === 'past' ? past : !past)
   }), [reservations, filter])
 
-  const cancel = async (id) => {
-    try { await reservationsApi.updateStatus(id, 'CANCELLED'); await load() }
-    catch (err) { setError(err?.response?.data?.message || 'Could not cancel reservation.') }
-  }
+
 
   return <Container className="py-5">
     <h1 className="section-title">My Reservations</h1><p className="text-muted mb-4">Track and manage your table bookings</p>
