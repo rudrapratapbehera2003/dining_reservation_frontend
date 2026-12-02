@@ -1,81 +1,59 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Container, Card, Badge, Button, Row, Col } from 'react-bootstrap'
-
-const PLACEHOLDER = [
-  {
-    id: 1,
-    date: 'Sat, Nov 22, 2026',
-    time: '7:00 PM',
-    table: 'T2',
-    guests: 2,
-    status: 'Confirmed',
-  },
-  {
-    id: 2,
-    date: 'Fri, Nov 28, 2026',
-    time: '8:00 PM',
-    table: 'T5',
-    guests: 4,
-    status: 'Confirmed',
-  },
-]
+import { reservationsApi } from '../../api'
+import { useAuthStore } from '../../store/authStore'
 
 const MyReservationsPage = () => {
-  return (
-    <Container className="py-5">
-      <h1 className="section-title">My Reservations</h1>
-      <p className="text-muted mb-4">Track and manage your table bookings</p>
+  const user = useAuthStore((state) => state.user)
+  const [reservations, setReservations] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [filter, setFilter] = useState('upcoming')
 
-      <div className="d-flex gap-2 mb-4">
-        <Button variant="primary" size="sm">
-          Upcoming
-        </Button>
-        <Button variant="outline-secondary" size="sm">
-          Past Bookings
-        </Button>
-      </div>
+  const load = async () => {
+    if (!user?.id) return
+    setLoading(true); setError('')
+    try {
+      const response = await reservationsApi.getByUser(user.id)
+      setReservations(response?.data?.reservations || [])
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Could not load reservations.')
+    } finally { setLoading(false) }
+  }
 
-      <Row className="g-3">
-        {PLACEHOLDER.map((r) => (
-          <Col key={r.id} md={6}>
-            <Card className="dr-card border-0">
-              <Card.Body className="d-flex gap-3">
-                <div
-                  className="rounded"
-                  style={{
-                    width: 80,
-                    height: 80,
-                    background: 'linear-gradient(135deg, #0d3b2e, #1a5c47)',
-                    flexShrink: 0,
-                  }}
-                />
-                <div className="flex-grow-1">
-                  <div className="d-flex justify-content-between align-items-start">
-                    <div>
-                      <h6 className="mb-1">
-                        {r.date} · {r.time}
-                      </h6>
-                      <small className="text-muted">
-                        Table: {r.table} · {r.guests} Guests
-                      </small>
-                    </div>
-                    <Badge className="badge-confirmed">{r.status}</Badge>
-                  </div>
-                  <div className="mt-3 d-flex gap-2">
-                    <Button size="sm" variant="outline-primary">
-                      View Details
-                    </Button>
-                    <Button size="sm" variant="outline-danger">
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              </Card.Body>
-            </Card>
-          </Col>
-        ))}
-      </Row>
-    </Container>
-  )
+  useEffect(() => { load() }, [user?.id])
+
+  const visible = useMemo(() => reservations.filter((r) => {
+    const date = new Date(r.reservation_time)
+    const past = date < new Date()
+    return filter === 'all' || (filter === 'past' ? past : !past)
+  }), [reservations, filter])
+
+  const cancel = async (id) => {
+    try { await reservationsApi.updateStatus(id, 'CANCELLED'); await load() }
+    catch (err) { setError(err?.response?.data?.message || 'Could not cancel reservation.') }
+  }
+
+  return <Container className="py-5">
+    <h1 className="section-title">My Reservations</h1><p className="text-muted mb-4">Track and manage your table bookings</p>
+    <div className="d-flex flex-wrap gap-2 mb-4">
+      {['upcoming','past','all'].map((key) => <Button key={key} size="sm" variant={filter === key ? 'primary' : 'outline-secondary'} onClick={() => setFilter(key)}>{key === 'upcoming' ? 'Upcoming' : key === 'past' ? 'Past Bookings' : 'All'}</Button>)}
+      <Button size="sm" variant="outline-primary" onClick={load}>Refresh</Button>
+    </div>
+    {error && <div className="alert alert-danger">{error}</div>}
+    {loading ? <p>Loading reservations...</p> : visible.length === 0 ? <p className="text-muted">No reservations found for this filter.</p> :
+      <Row className="g-3">{visible.map((r) => {
+        const date = r.reservation_time ? new Date(r.reservation_time) : null
+        const status = String(r.status || 'PENDING').toUpperCase()
+        return <Col key={r._id} xs={12} lg={6}><Card className="dr-card border-0 h-100"><Card.Body>
+          <div className="d-flex flex-wrap justify-content-between gap-2 align-items-start"><div>
+            <h5 className="mb-1">{date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : 'Date unavailable'}</h5>
+            <div className="text-muted small">Table: {r.table_number || r.table_id} · {r.guest_count} guests</div>
+            {r.special_request && <p className="small mt-2 mb-0">{r.special_request}</p>}
+          </div><Badge bg={status === 'CONFIRMED' ? 'success' : status === 'CANCELLED' ? 'danger' : 'secondary'}>{status}</Badge></div>
+          {['PENDING','CONFIRMED'].includes(status) && <Button size="sm" variant="outline-danger" className="mt-3" onClick={() => cancel(r._id)}>Cancel reservation</Button>}
+        </Card.Body></Card></Col>
+      })}</Row>}
+  </Container>
 }
-
 export default MyReservationsPage
