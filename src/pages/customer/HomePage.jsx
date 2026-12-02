@@ -7,7 +7,7 @@ const BANNER_IMAGE = 'https://images.unsplash.com/photo-1559339352-11d035aa65de?
 
 export default function HomePage() {
   const navigate = useNavigate()
-  const [date, setDate] = useState(new Date().toISOString().slice(0,10))
+  const [date, setDate] = useState(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10))
   const [time, setTime] = useState('19:00')
   const [guests, setGuests] = useState('2')
   const [featuredDishes, setFeaturedDishes] = useState([])
@@ -30,7 +30,7 @@ export default function HomePage() {
   return <>
     <section className="dr-hero" style={{ backgroundImage: `url(${HERO_IMAGE})` }}><div className="dr-hero__overlay" /><div className="dr-hero__content"><h1 className="dr-hero__title">A table worth <span>gathering around</span></h1><p className="dr-hero__subtitle">Exceptional dining, great ambiance, and unforgettable moments.</p><Link to="/reservations" className="dr-hero__cta"><span>Reserve a Table</span><span aria-hidden="true">→</span></Link></div></section>
     <div className="dr-quick-search-wrap"><form className="dr-quick-search" onSubmit={handleFindTable}>
-      <div className="dr-field-box"><label htmlFor="home-date">Select Date</label><input id="home-date" type="date" min={new Date().toISOString().slice(0,10)} value={date} onChange={(e) => setDate(e.target.value)} required /></div>
+      <div className="dr-field-box"><label htmlFor="home-date">Select Date</label><input id="home-date" type="date" min={new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)} value={date} onChange={(e) => setDate(e.target.value)} required /></div>
       <div className="dr-field-box"><label htmlFor="home-time">Select Time</label><select id="home-time" value={time} onChange={(e) => setTime(e.target.value)}>{['12:30','13:30','18:30','19:00','20:00','21:00'].map((v) => <option key={v} value={v}>{new Date(`2000-01-01T${v}:00`).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</option>)}</select></div>
       <div className="dr-field-box"><label htmlFor="home-guests">Guests</label><select id="home-guests" value={guests} onChange={(e) => setGuests(e.target.value)}>{[1,2,3,4,5,6,7,8,9,10,11,12].map((n) => <option key={n} value={n}>{n} {n===1?'Person':'People'}</option>)}</select></div>
       <button type="submit" className="dr-find-btn">Find a Table →</button>
