@@ -48,7 +48,6 @@ const MyReservationsPage = () => {
             <div className="text-muted small">Table: {r.table_number || r.table_id} · {r.guest_count} guests</div>
             {r.special_request && <p className="small mt-2 mb-0">{r.special_request}</p>}
           </div><Badge bg={status === 'CONFIRMED' ? 'success' : status === 'CANCELLED' ? 'danger' : 'secondary'}>{status}</Badge></div>
-          {['PENDING','CONFIRMED'].includes(status) && <Button size="sm" variant="outline-danger" className="mt-3" onClick={() => cancel(r._id)}>Cancel reservation</Button>}
         </Card.Body></Card></Col>
       })}</Row>}
   </Container>
