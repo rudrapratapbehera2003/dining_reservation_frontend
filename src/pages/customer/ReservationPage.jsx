@@ -4,7 +4,7 @@ import { reservationsApi, tablesApi } from '../../api'
 import { useAuthStore } from '../../store/authStore'
 
 const DINING_AMBIANCE_IMAGE = 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80'
-const today = new Date().toISOString().slice(0, 10)
+const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
 function formatDisplayDate(value) {
   if (!value) return 'Select a date'
