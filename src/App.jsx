@@ -1,15 +1,15 @@
-import { useEffect } from 'react'
-import AppRouter from './routes/AppRouter'
-import { useAuthStore } from './store/authStore'
+import { useEffect } from "react";
+import AppRouter from "./routes/AppRouter";
+import { useAuthStore } from "./store/authStore";
 
 function App() {
-  const initialize = useAuthStore((state) => state.initialize)
+  const initialize = useAuthStore((state) => state.initialize);
 
   useEffect(() => {
-    initialize()
-  }, [initialize])
+    initialize();
+  }, [initialize]);
 
-  return <AppRouter />
+  return <AppRouter />;
 }
 
-export default App
+export default App;
