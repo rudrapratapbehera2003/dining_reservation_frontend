@@ -1,10 +1,10 @@
-import api from './axiosInstance'
+import api from "./axiosInstance";
 
 export const reportsApi = {
   downloadMonthlyExcel: (year, month) =>
-    api.get('/api/reports/monthly/excel', {
+    api.get("/api/reports/monthly/excel", {
       params: { year, month },
-      responseType: 'blob',
+      responseType: "blob",
     }),
-  emailMonthlyReport: (data) => api.post('/api/reports/monthly/email', data),
-}
+  emailMonthlyReport: (data) => api.post("/api/reports/monthly/email", data),
+};

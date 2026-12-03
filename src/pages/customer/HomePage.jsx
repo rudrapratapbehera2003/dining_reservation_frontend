@@ -1,93 +1,60 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { menuApi } from '../../api';
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { menuApi } from "../../api";
 
 const HERO_IMAGE =
-  'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=80';
-
+  "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=80";
 const BANNER_IMAGE =
-  'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1600&q=80';
-
-const FALLBACK_DISHES = [
-  {
-    _id: 'sample-1',
-    name: 'Truffle Pasta',
-    price: 18.99,
-    image_url:
-      'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    _id: 'sample-2',
-    name: 'Grilled Steak',
-    price: 24.99,
-    image_url:
-      'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    _id: 'sample-3',
-    name: 'Caesar Salad',
-    price: 14.99,
-    image_url:
-      'https://images.unsplash.com/photo-1550304943-4f24f54ddde9?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    _id: 'sample-4',
-    name: 'Chocolate Lava Cake',
-    price: 12.99,
-    image_url:
-      'https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=800&q=80',
-  },
-];
+  "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1600&q=80";
 
 export default function HomePage() {
   const navigate = useNavigate();
-
-  const [date, setDate] = useState('2026-11-20');
-  const [time, setTime] = useState('19:00');
-  const [guests, setGuests] = useState('2');
-  const [featuredDishes, setFeaturedDishes] = useState(FALLBACK_DISHES);
-  const [loadingMenu, setLoadingMenu] = useState(false);
+  const [date, setDate] = useState(
+    new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10),
+  );
+  const [time, setTime] = useState("19:00");
+  const [guests, setGuests] = useState("2");
+  const [featuredDishes, setFeaturedDishes] = useState([]);
+  const [loadingMenu, setLoadingMenu] = useState(true);
+  const [menuError, setMenuError] = useState("");
 
   useEffect(() => {
-    let isMounted = true;
-
-    async function loadFeaturedMenu() {
-      setLoadingMenu(true);
-      try {
-        const res = await menuApi.getAll?.();
-        const rawItems = Array.isArray(res?.data)
-          ? res.data
-          : Array.isArray(res?.data?.items)
-          ? res.data.items
-          : Array.isArray(res?.data?.menu)
-          ? res.data.menu
-          : [];
-
-        if (isMounted && rawItems.length > 0) {
-          setFeaturedDishes(rawItems.slice(0, 4));
-        }
-      } catch (err) {
-        console.warn('Using preview menu items on HomePage:', err?.message || err);
-      } finally {
-        if (isMounted) setLoadingMenu(false);
-      }
-    }
-
-    loadFeaturedMenu();
+    let active = true;
+    menuApi
+      .getAll()
+      .then((response) => {
+        if (active)
+          setFeaturedDishes(
+            (response?.data?.menu_items || [])
+              .filter((item) => item.is_available !== false)
+              .slice(0, 4),
+          );
+      })
+      .catch(() => {
+        if (active)
+          setMenuError("Featured dishes are temporarily unavailable.");
+      })
+      .finally(() => {
+        if (active) setLoadingMenu(false);
+      });
     return () => {
-      isMounted = false;
+      active = false;
     };
   }, []);
 
-  const handleFindTable = (e) => {
-    e.preventDefault();
-    const params = new URLSearchParams({ date, time, guests });
-    navigate(`/reservations?${params.toString()}`);
+  const handleFindTable = (event) => {
+    event.preventDefault();
+    navigate(`/reservations?${new URLSearchParams({ date, time, guests })}`);
   };
 
   return (
     <>
-      <section className="dr-hero" style={{ backgroundImage: `url(${HERO_IMAGE})` }}>
+      <section
+        className="dr-hero"
+        style={{ backgroundImage: `url(${HERO_IMAGE})` }}
+      >
         <div className="dr-hero__overlay" />
         <div className="dr-hero__content">
           <h1 className="dr-hero__title">
@@ -102,7 +69,6 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
-
       <div className="dr-quick-search-wrap">
         <form className="dr-quick-search" onSubmit={handleFindTable}>
           <div className="dr-field-box">
@@ -110,12 +76,14 @@ export default function HomePage() {
             <input
               id="home-date"
               type="date"
+              min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+                .toISOString()
+                .slice(0, 10)}
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
             />
           </div>
-
           <div className="dr-field-box">
             <label htmlFor="home-time">Select Time</label>
             <select
@@ -123,14 +91,18 @@ export default function HomePage() {
               value={time}
               onChange={(e) => setTime(e.target.value)}
             >
-              <option value="12:30">12:30 PM</option>
-              <option value="13:30">1:30 PM</option>
-              <option value="19:00">7:00 PM</option>
-              <option value="20:00">8:00 PM</option>
-              <option value="21:00">9:00 PM</option>
+              {["12:30", "13:30", "18:30", "19:00", "20:00", "21:00"].map(
+                (v) => (
+                  <option key={v} value={v}>
+                    {new Date(`2000-01-01T${v}:00`).toLocaleTimeString(
+                      "en-US",
+                      { hour: "numeric", minute: "2-digit" },
+                    )}
+                  </option>
+                ),
+              )}
             </select>
           </div>
-
           <div className="dr-field-box">
             <label htmlFor="home-guests">Guests</label>
             <select
@@ -138,21 +110,22 @@ export default function HomePage() {
               value={guests}
               onChange={(e) => setGuests(e.target.value)}
             >
-              <option value="1">1 Person</option>
-              <option value="2">2 People</option>
-              <option value="4">4 People</option>
-              <option value="6">6 People</option>
-              <option value="8">8 People</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? "Person" : "People"}
+                </option>
+              ))}
             </select>
           </div>
-
           <button type="submit" className="dr-find-btn">
             Find a Table →
           </button>
         </form>
       </div>
-
-      <section className="dr-section" aria-labelledby="culinary-journey-heading">
+      <section
+        className="dr-section"
+        aria-labelledby="culinary-journey-heading"
+      >
         <div className="dr-section__header">
           <div>
             <div className="dr-section__eyebrow">Our Menu</div>
@@ -160,40 +133,36 @@ export default function HomePage() {
               A Culinary Journey
             </h2>
           </div>
-
           <Link to="/menu" className="dr-section__link-btn">
             View Full Menu →
           </Link>
         </div>
-
-        <div className="dr-menu-grid">
-          {featuredDishes.map((dish, idx) => {
-            const dishId = dish._id || dish.id || idx;
-            const dishName = dish.name || dish.title || 'Chef Special';
-            const dishPrice =
-              typeof dish.price === 'number' ? dish.price.toFixed(2) : dish.price || '14.99';
-            const dishImg =
-              dish.image_url ||
-              dish.image ||
-              FALLBACK_DISHES[idx % FALLBACK_DISHES.length].image_url;
-
-            return (
-              <article key={dishId} className="dr-dish-card">
-                <img src={dishImg} alt={dishName} className="dr-dish-card__img" />
+        {loadingMenu ? (
+          <p className="text-muted">Loading featured dishes...</p>
+        ) : menuError ? (
+          <p className="text-muted">{menuError}</p>
+        ) : featuredDishes.length === 0 ? (
+          <p className="text-muted">Our featured menu will appear here soon.</p>
+        ) : (
+          <div className="dr-menu-grid">
+            {featuredDishes.map((dish) => (
+              <article key={dish._id} className="dr-dish-card">
+                <img
+                  src={dish.image_url || BANNER_IMAGE}
+                  alt={dish.item_name}
+                  className="dr-dish-card__img"
+                />
                 <div className="dr-dish-card__body">
-                  <h3 className="dr-dish-card__title">{dishName}</h3>
-                  <div className="dr-dish-card__price">${dishPrice}</div>
+                  <h3 className="dr-dish-card__title">{dish.item_name}</h3>
+                  <div className="dr-dish-card__price">
+                    {Number(dish.price).toFixed(2)}
+                  </div>
                 </div>
               </article>
-            );
-          })}
-        </div>
-
-        {loadingMenu && (
-          <p className="small text-muted mt-2 mb-0">Refreshing featured dishes...</p>
+            ))}
+          </div>
         )}
       </section>
-
       <section className="dr-experience-banner">
         <div
           className="dr-experience-banner__box"
@@ -203,7 +172,10 @@ export default function HomePage() {
           <div className="dr-experience-banner__content">
             <div className="eyebrow">The DineReserve Experience</div>
             <h3>More than just a meal</h3>
-            <p>A perfect blend of great food, elegant ambiance, and warm hospitality.</p>
+            <p>
+              A perfect blend of great food, elegant ambiance, and warm
+              hospitality.
+            </p>
           </div>
         </div>
       </section>

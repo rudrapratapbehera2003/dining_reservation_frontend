@@ -1,16 +1,15 @@
-import { useEffect } from 'react'
-import AppRouter from './routes/AppRouter'
-import { useAuthStore } from './store/authStore'
+import { useEffect } from "react";
+import AppRouter from "./routes/AppRouter";
+import { useAuthStore } from "./store/authStore";
 
 function App() {
-  const { initialize } = useAuthStore()
+  const initialize = useAuthStore((state) => state.initialize);
 
   useEffect(() => {
-    // Restore auth state from localStorage on app load (session cookie is still primary)
-    initialize()
-  }, [initialize])
+    initialize();
+  }, [initialize]);
 
-  return <AppRouter />
+  return <AppRouter />;
 }
 
-export default App
+export default App;

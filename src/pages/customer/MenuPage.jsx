@@ -1,253 +1,161 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { menuApi, ordersApi } from '../../api';
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { menuApi, reservationsApi, ordersApi } from "../../api";
+import { useAuthStore } from "../../store/authStore";
 
 const MENU_BANNER_IMAGE =
-  'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80';
-
-const CATEGORIES = ['All', 'Starters', 'Main Course', 'Pizzas', 'Desserts', 'Beverages'];
-
-const SAMPLE_MENU_ITEMS = [
-  {
-    id: 'm-1',
-    name: 'Truffle Pasta',
-    category: 'Main Course',
-    price: 18.99,
-    available: true,
-    image_url:
-      'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'm-2',
-    name: 'Grilled Steak',
-    category: 'Main Course',
-    price: 24.99,
-    available: true,
-    image_url:
-      'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'm-3',
-    name: 'Caesar Salad',
-    category: 'Starters',
-    price: 14.99,
-    available: true,
-    image_url:
-      'https://images.unsplash.com/photo-1550304943-4f24f54ddde9?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'm-4',
-    name: 'Margherita Pizza',
-    category: 'Pizzas',
-    price: 16.99,
-    available: true,
-    image_url:
-      'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'm-5',
-    name: 'Chocolate Lava Cake',
-    category: 'Desserts',
-    price: 12.99,
-    available: true,
-    image_url:
-      'https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'm-6',
-    name: 'Fresh Fruit Bowl',
-    category: 'Desserts',
-    price: 11.99,
-    available: true,
-    image_url:
-      'https://images.unsplash.com/photo-1519996529931-28324d5a630e?auto=format&fit=crop&w=800&q=80',
-  },
+  "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80";
+const CATEGORIES = [
+  "All",
+  "Starters",
+  "Main Course",
+  "Pizzas",
+  "Desserts",
+  "Beverages",
 ];
-
-// API Adapter: Normalizes MongoDB/Flask menu documents so UI stays decoupled from raw backend field names
-function normalizeMenuItem(item, index = 0) {
-  const numericPrice = Number(item?.price);
-  return {
-    id: item?._id || item?.id || `item-${index}`,
-    name: item?.name || item?.title || 'Chef Special',
-    category: item?.category || 'Main Course',
-    price: Number.isFinite(numericPrice) ? numericPrice : 14.99,
-    available: item?.available !== undefined ? Boolean(item.available) : item?.is_available !== false,
-    image_url:
-      item?.image_url ||
-      item?.image ||
-      SAMPLE_MENU_ITEMS[index % SAMPLE_MENU_ITEMS.length].image_url,
-  };
-}
-
-// API Service Hook/Helper: Ready for /api/menu integration
-async function fetchMenuItemsFromApi({ category, search }) {
-  const params = {};
-  if (category && category !== 'All') params.category = category;
-  if (search && search.trim()) params.search = search.trim();
-
-  if (typeof menuApi?.getAll === 'function') {
-    const res = await menuApi.getAll(params);
-    const list = Array.isArray(res?.data)
-      ? res.data
-      : Array.isArray(res?.data?.items)
-      ? res.data.items
-      : Array.isArray(res?.data?.menu)
-      ? res.data.menu
-      : Array.isArray(res?.data?.data)
-      ? res.data.data
-      : [];
-    return list.map(normalizeMenuItem);
-  }
-  return [];
-}
-
-// API Service Hook/Helper: Ready for /api/orders integration
-async function placeFoodOrderApi(cartItems) {
-  const payload = {
-    items: cartItems.map((entry) => ({
-      menu_item_id: entry.item.id,
-      name: entry.item.name,
-      price: entry.item.price,
-      quantity: entry.quantity,
-    })),
-  };
-
-  if (typeof ordersApi?.create === 'function') {
-    return ordersApi.create(payload);
-  }
-  if (typeof ordersApi?.createOrder === 'function') {
-    return ordersApi.createOrder(payload);
-  }
-  throw new Error('Order API method not wired yet');
-}
+const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+  .toISOString()
+  .slice(0, 10);
 
 export default function MenuPage() {
   const navigate = useNavigate();
-
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterOpen, setFilterOpen] = useState(false);
+  const user = useAuthStore((s) => s.user);
+  const [category, setCategory] = useState("All");
+  const [search, setSearch] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
-  const [sortBy, setSortBy] = useState('default');
-
-  const [menuItems, setMenuItems] = useState(SAMPLE_MENU_ITEMS);
-  const [loading, setLoading] = useState(false);
-  const [apiNotice, setApiNotice] = useState('');
-
+  const [sort, setSort] = useState("default");
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [cart, setCart] = useState({});
-  const [submittingOrder, setSubmittingOrder] = useState(false);
-  const [orderFeedback, setOrderFeedback] = useState('');
-
+  const [reservations, setReservations] = useState([]);
+  const [reservationId, setReservationId] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState({ type: "", message: "" });
   useEffect(() => {
     let active = true;
-
-    async function loadMenu() {
-      setLoading(true);
-      setApiNotice('');
-      try {
-        const items = await fetchMenuItemsFromApi({
-          category: selectedCategory,
-          search: searchQuery,
-        });
-        if (!active) return;
-
-        if (items.length > 0) {
-          setMenuItems(items);
-        } else {
-          setMenuItems(SAMPLE_MENU_ITEMS);
+    setLoading(true);
+    setError("");
+    menuApi
+      .getAll(category === "All" ? {} : { category })
+      .then((r) => {
+        if (active)
+          setItems(
+            (r?.data?.menu_items || []).map((i) => ({
+              ...i,
+              id: i._id,
+              name: i.item_name,
+              available: i.is_available !== false,
+            })),
+          );
+      })
+      .catch((e) => {
+        if (active) {
+          setItems([]);
+          setError(e?.response?.data?.message || "Unable to load menu.");
         }
-      } catch (err) {
-        if (!active) return;
-        // Seamless UI fallback while backend /api/menu is being connected
-        setMenuItems(SAMPLE_MENU_ITEMS);
-        setApiNotice('Showing preview menu items until /api/menu responds.');
-      } finally {
+      })
+      .finally(() => {
         if (active) setLoading(false);
-      }
-    }
-
-    loadMenu();
+      });
     return () => {
       active = false;
     };
-  }, [selectedCategory, searchQuery]);
-
-  const visibleItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-
-    const filtered = menuItems.filter((item) => {
-      const matchesCategory =
-        selectedCategory === 'All' ||
-        item.category.toLowerCase() === selectedCategory.toLowerCase();
-
-      const matchesSearch =
-        !q ||
-        item.name.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q);
-
-      const matchesAvailability = !availableOnly || item.available;
-
-      return matchesCategory && matchesSearch && matchesAvailability;
-    });
-
-    if (sortBy === 'price-asc') {
-      return [...filtered].sort((a, b) => a.price - b.price);
+  }, [category]);
+  useEffect(() => {
+    let active = true;
+    if (user?.id) {
+      reservationsApi
+        .getByUser(user.id)
+        .then((r) => {
+          if (active) {
+            const eligible = (r?.data?.reservations || []).filter(
+              (x) =>
+                x.reservation_time?.slice(0, 10) === today &&
+                !["COMPLETED", "CANCELLED"].includes(x.status),
+            );
+            setReservations(eligible);
+            setReservationId(eligible[0]?._id || "");
+          }
+        })
+        .catch(() => {
+          if (active) setReservations([]);
+        });
     }
-    if (sortBy === 'price-desc') {
-      return [...filtered].sort((a, b) => b.price - a.price);
-    }
-    return filtered;
-  }, [menuItems, selectedCategory, searchQuery, availableOnly, sortBy]);
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+  const visible = useMemo(() => {
+    let rows = items.filter(
+      (i) =>
+        (!search ||
+          i.name?.toLowerCase().includes(search.toLowerCase()) ||
+          i.category?.toLowerCase().includes(search.toLowerCase())) &&
+        (!availableOnly || i.available),
+    );
+    if (sort === "price-asc")
+      rows = [...rows].sort((a, b) => Number(a.price) - Number(b.price));
+    if (sort === "price-desc")
+      rows = [...rows].sort((a, b) => Number(b.price) - Number(a.price));
+    return rows;
+  }, [items, search, availableOnly, sort]);
+  const add = (item) =>
+    setCart((old) => ({
+      ...old,
+      [item.id]: { item, quantity: (old[item.id]?.quantity || 0) + 1 },
+    }));
 
-  const handleAddItem = (item) => {
-    setOrderFeedback('');
-    setCart((prev) => {
-      const currentQty = prev[item.id]?.quantity || 0;
-      return {
-        ...prev,
-        [item.id]: {
-          item,
-          quantity: currentQty + 1,
-        },
-      };
-    });
-  };
-
-  const cartList = Object.values(cart);
-  const totalCount = cartList.reduce((acc, entry) => acc + entry.quantity, 0);
-  const totalAmount = cartList.reduce(
-    (acc, entry) => acc + entry.item.price * entry.quantity,
-    0
+  const cartRows = Object.values(cart);
+  const count = cartRows.reduce((sum, x) => sum + x.quantity, 0);
+  const total = cartRows.reduce(
+    (sum, x) => sum + Number(x.item.price) * x.quantity,
+    0,
   );
-
-  const handleCheckoutOrder = async () => {
-    if (cartList.length === 0) return;
-    setSubmittingOrder(true);
-    setOrderFeedback('');
-
+  const placeOrder = async () => {
+    if (!user?.id) {
+      navigate("/login", { state: { from: { pathname: "/menu" } } });
+      return;
+    }
+    if (!reservationId) {
+      setFeedback({
+        type: "danger",
+        message:
+          "You need an active reservation for today before placing an order.",
+      });
+      return;
+    }
+    setSubmitting(true);
+    setFeedback({ type: "", message: "" });
     try {
-      await placeFoodOrderApi(cartList);
+      await ordersApi.create({
+        reservation_id: reservationId,
+        user_id: user.id,
+        items: cartRows.map((x) => ({
+          item_id: x.item._id,
+          quantity: x.quantity,
+        })),
+      });
       setCart({});
-      setOrderFeedback('Order placed successfully! Redirecting to My Orders...');
-      setTimeout(() => navigate('/orders'), 900);
-    } catch (err) {
-      // Friendly preview confirmation if backend order endpoint isn't connected yet
-      setOrderFeedback(
-        `Prepared order for ${totalCount} item(s) ($${totalAmount.toFixed(
-          2
-        )}). Connect ordersApi to persist to /api/orders.`
-      );
+      setFeedback({ type: "success", message: "Order placed successfully." });
+      navigate("/orders");
+    } catch (e) {
+      setFeedback({
+        type: "danger",
+        message:
+          e?.response?.data?.message ||
+          Object.values(e?.response?.data?.errors || {})[0] ||
+          "Order could not be placed. Please verify your reservation date and status.",
+      });
     } finally {
-      setSubmittingOrder(false);
+      setSubmitting(false);
     }
   };
-
   return (
     <>
       <section
         className="dr-menu-banner"
-        style={{ backgroundImage: `url(${MENU_BANNER_IMAGE})` }}
+        style={{ backgroundImage: "url(" + MENU_BANNER_IMAGE + ")" }}
       >
         <div className="dr-menu-banner__overlay" />
         <div className="dr-menu-banner__content">
@@ -255,148 +163,146 @@ export default function MenuPage() {
           <p>A culinary journey of delightful flavors</p>
         </div>
       </section>
-
       <div className="dr-menu-container">
-        <div className="dr-category-pills" role="tablist" aria-label="Menu Categories">
-          {CATEGORIES.map((category) => (
+        <div
+          className="dr-category-pills"
+          role="tablist"
+          aria-label="Menu Categories"
+        >
+          {CATEGORIES.map((c) => (
             <button
-              key={category}
+              key={c}
               type="button"
               role="tab"
-              aria-selected={selectedCategory === category}
-              className={`dr-pill-btn ${selectedCategory === category ? 'active' : ''}`}
-              onClick={() => setSelectedCategory(category)}
+              aria-selected={category === c}
+              className={"dr-pill-btn " + (category === c ? "active" : "")}
+              onClick={() => setCategory(c)}
             >
-              {category}
+              {c}
             </button>
           ))}
         </div>
-
         <div className="dr-menu-toolbar">
           <div className="dr-search-box">
             <input
-              type="text"
+              type="search"
               placeholder="Search menu items..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
               aria-label="Search menu items"
             />
           </div>
-
-          <button
-            type="button"
-            className={`dr-filter-btn ${filterOpen ? 'active' : ''}`}
-            onClick={() => setFilterOpen((prev) => !prev)}
-          >
-            Filter ▾
-          </button>
-        </div>
-
-        {filterOpen && (
-          <div className="dr-filter-panel">
-            <label className="d-flex align-items-center gap-2 mb-0 small fw-semibold">
+          <div className="d-flex flex-wrap align-items-center gap-3">
+            <label className="small d-flex gap-2 align-items-center">
               <input
                 type="checkbox"
                 checked={availableOnly}
                 onChange={(e) => setAvailableOnly(e.target.checked)}
-              />
-              <span>Available items only</span>
+              />{" "}
+              Available only
             </label>
-
-            <div className="d-flex align-items-center gap-2">
-              <label htmlFor="menu-sort" className="small fw-semibold mb-0">
-                Sort:
-              </label>
-              <select
-                id="menu-sort"
-                className="form-select form-select-sm"
-                style={{ width: 'auto' }}
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-              >
-                <option value="default">Recommended</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-              </select>
-            </div>
-          </div>
-        )}
-
-        {apiNotice && (
-          <div className="small text-muted mb-3">{apiNotice}</div>
-        )}
-
-        {orderFeedback && (
-          <div className="alert alert-success py-2 px-3 small mb-3" role="status">
-            {orderFeedback}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="py-4 text-muted">Loading menu items...</div>
-        ) : visibleItems.length === 0 ? (
-          <div className="p-4 rounded-3 text-center" style={{ backgroundColor: 'var(--dr-cream-card)', border: '1px solid var(--dr-cream-border)' }}>
-            <p className="mb-2 fw-semibold">No dishes match your current filter.</p>
-            <button
-              type="button"
-              className="dr-pill-btn active"
-              onClick={() => {
-                setSelectedCategory('All');
-                setSearchQuery('');
-                setAvailableOnly(false);
-                setSortBy('default');
-              }}
+            <select
+              className="form-select form-select-sm"
+              style={{ width: "auto" }}
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
             >
-              Reset Filters
-            </button>
+              <option value="default">Recommended</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+        {error && <div className="alert alert-danger">{error}</div>}
+        {feedback.message && (
+          <div className={"alert alert-" + feedback.type}>
+            {feedback.message}
+          </div>
+        )}
+        {loading ? (
+          <p className="py-4 text-muted">Loading menu...</p>
+        ) : visible.length === 0 ? (
+          <div className="p-4 text-center text-muted">
+            {error
+              ? "Menu is unavailable until the server responds."
+              : "No dishes match your current filters."}
           </div>
         ) : (
           <div className="dr-menu-page-grid">
-            {visibleItems.map((dish) => {
-              const qtyInCart = cart[dish.id]?.quantity || 0;
-              return (
-                <article key={dish.id} className="dr-dish-card">
-                  <img
-                    src={dish.image_url}
-                    alt={dish.name}
-                    className="dr-dish-card__img"
-                  />
-                  <div className="dr-dish-card__body">
-                    <div>
-                      <div className="dr-dish-card__meta">
-                        {dish.category}
-                        {qtyInCart > 0 ? ` • In cart: ${qtyInCart}` : ''}
-                      </div>
-                      <h2 className="dr-dish-card__title">{dish.name}</h2>
-                    </div>
-
-                    <div className="dr-dish-card__footer">
-                      <span className="dr-dish-card__price">${dish.price.toFixed(2)}</span>
+            {visible.map((d) => (
+              <article key={d._id} className="dr-dish-card">
+                <img
+                  src={d.image_url || MENU_BANNER_IMAGE}
+                  alt={d.name}
+                  className="dr-dish-card__img"
+                />
+                <div className="dr-dish-card__body">
+                  <div>
+                    <div className="dr-dish-card__meta">{d.category}</div>
+                    <h2 className="dr-dish-card__title">{d.name}</h2>
+                    {d.description && (
+                      <p className="small text-muted">{d.description}</p>
+                    )}
+                  </div>
+                  <div className="dr-dish-card__footer">
+                    <span className="dr-dish-card__price">
+                      {Number(d.price).toFixed(2)}
+                    </span>
+                    {d.available ? (
                       <button
                         type="button"
                         className="dr-dish-card__add-btn"
-                        aria-label={`Add ${dish.name} to order`}
-                        onClick={() => handleAddItem(dish)}
+                        onClick={() => add(d)}
+                        aria-label={"Add " + d.name + " to order"}
                       >
                         +
                       </button>
-                    </div>
+                    ) : (
+                      <span className="small text-danger">Unavailable</span>
+                    )}
                   </div>
-                </article>
-              );
-            })}
+                </div>
+              </article>
+            ))}
           </div>
         )}
+        <div className="text-center mt-4">
+          <Link className="btn btn-outline-primary" to="/reservations">
+            Reserve a table
+          </Link>
+        </div>
       </div>
-
-      {totalCount > 0 && (
-        <div className="dr-cart-bar" role="region" aria-label="Selected Order Summary">
+      {count > 0 && (
+        <div
+          className="dr-cart-bar"
+          role="region"
+          aria-label="Selected Order Summary"
+        >
           <div>
-            <strong>{totalCount}</strong> item(s) selected •{' '}
-            <strong>${totalAmount.toFixed(2)}</strong>
+            <strong>{count}</strong> item(s) ·{" "}
+            <strong>{total.toFixed(2)}</strong>
           </div>
-
-          <div className="d-flex align-items-center gap-2">
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            {user && (
+              <select
+                className="form-select form-select-sm"
+                style={{ maxWidth: 240 }}
+                value={reservationId}
+                onChange={(e) => setReservationId(e.target.value)}
+                aria-label="Select today's reservation"
+              >
+                <option value="">Select today's reservation</option>
+                {reservations.map((r) => (
+                  <option key={r._id} value={r._id}>
+                    {new Date(r.reservation_time).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}{" "}
+                    · {r._id.slice(-6)}
+                  </option>
+                ))}
+              </select>
+            )}
             <button
               type="button"
               className="btn btn-sm btn-outline-light"
@@ -407,11 +313,14 @@ export default function MenuPage() {
             <button
               type="button"
               className="dr-find-btn py-2 px-3"
-              style={{ backgroundColor: 'var(--dr-gold)', color: 'var(--dr-forest-dark)' }}
-              disabled={submittingOrder}
-              onClick={handleCheckoutOrder}
+              style={{
+                backgroundColor: "var(--dr-gold)",
+                color: "var(--dr-forest-dark)",
+              }}
+              disabled={submitting}
+              onClick={placeOrder}
             >
-              {submittingOrder ? 'Submitting...' : 'Place Order →'}
+              {submitting ? "Submitting..." : "Place Order →"}
             </button>
           </div>
         </div>

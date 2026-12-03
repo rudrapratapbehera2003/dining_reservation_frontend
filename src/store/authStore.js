@@ -1,45 +1,26 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { authApi } from '../api'
 
-export const useAuthStore = create(
-  persist(
-    (set, get) => ({
-      user: null,          // { id, name, email, role }
-      isAuthenticated: false,
-      isLoading: true,
+export const useAuthStore = create((set, get) => ({
+  user: null,
+  isAuthenticated: false,
+  isLoading: true,
 
-      // Called on app start
-      initialize: () => {
-        const { user } = get()
-        set({
-          isAuthenticated: !!user,
-          isLoading: false,
-        })
-      },
-
-      setUser: (user) => {
-        set({
-          user,
-          isAuthenticated: !!user,
-          isLoading: false,
-        })
-      },
-
-      logout: () => {
-        set({
-          user: null,
-          isAuthenticated: false,
-          isLoading: false,
-        })
-      },
-
-      // Helpers
-      isAdmin: () => get().user?.role === 'admin',
-      isCustomer: () => get().user?.role === 'customer' || !get().user?.role,
-    }),
-    {
-      name: 'dinreserve-auth',
-      partialize: (state) => ({ user: state.user }), // only persist user
+  initialize: async () => {
+    set({ isLoading: true })
+    try {
+      const response = await authApi.me()
+      const user = response?.data?.user || null
+      set({ user, isAuthenticated: Boolean(user), isLoading: false })
+    } catch {
+      set({ user: null, isAuthenticated: false, isLoading: false })
     }
-  )
-)
+  },
+
+  setUser: (user) => set({ user, isAuthenticated: Boolean(user), isLoading: false }),
+
+  logout: () => set({ user: null, isAuthenticated: false, isLoading: false }),
+
+  isAdmin: () => String(get().user?.role || '').toLowerCase() === 'admin',
+  isCustomer: () => String(get().user?.role || '').toLowerCase() === 'customer',
+}))
