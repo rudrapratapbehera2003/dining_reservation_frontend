@@ -81,7 +81,7 @@ export default function ReservationPage() {
           table.is_active !== false &&
           String(table.status || "").toUpperCase() === "AVAILABLE",
       ),
-    [tables, guests],
+    [tables],
   );
   const selectedTable = availableTables.find(
     (table) => table._id === selectedTableId,
