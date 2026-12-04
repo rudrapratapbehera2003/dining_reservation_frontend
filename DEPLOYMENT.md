@@ -2,7 +2,7 @@
 
 ## Local development
 
-1. Copy `.env.example` to `.env.local`.
+1. Copy `.env.example` to `.env.local` (PowerShell: `Copy-Item .env.example .env.local`).
 2. Set `VITE_API_BASE_URL` to the backend API origin used by your environment.
 3. Install locked dependencies and start Vite:
 
@@ -18,6 +18,11 @@ The frontend uses same-origin API requests when `VITE_API_BASE_URL` is empty. Co
 Vite embeds `VITE_API_BASE_URL` into the static bundle at build time. Supply the API origin when building:
 
 ```bash
+# PowerShell
+$env:VITE_API_BASE_URL = "https://api.example.com"
+docker compose -f docker-compose.frontend.yml up --build -d
+
+# Bash
 VITE_API_BASE_URL=https://api.example.com docker compose -f docker-compose.frontend.yml up --build -d
 ```
 
