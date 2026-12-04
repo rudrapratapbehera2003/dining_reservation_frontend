@@ -150,8 +150,8 @@ export default function ReservationPage() {
         )}
         {confirmed ? (
           <div className="text-center py-4">
-            <h2>Reservation request received</h2>
-            <p>Your booking is now awaiting restaurant confirmation.</p>
+            <h2>Reservation successfully added!</h2>
+            <p>Your reservation has been added and is awaiting restaurant confirmation. Go to the Menu page to add dishes to this reservation.</p>
             <div className="d-grid gap-2">
               <Link className="dr-confirm-btn text-center text-decoration-none" to="/menu">Go to Menu and add food →</Link>
               <button className="btn btn-outline-secondary" onClick={() => navigate("/my-bookings")}>View My Bookings</button>
