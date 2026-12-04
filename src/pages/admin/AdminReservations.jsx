@@ -18,6 +18,7 @@ export default function AdminReservations() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("ALL");
   const [search, setSearch] = useState("");
+  const [dateFilter, setDateFilter] = useState("ALL");
 
   const load = async () => {
     setLoading(true);
@@ -54,12 +55,13 @@ export default function AdminReservations() {
         ]
           .join(" ")
           .toLowerCase();
-        return (
-          (status === "ALL" || r.status === status) &&
-          searchable.includes(search.toLowerCase())
-        );
+        const day = r.reservation_time ? new Date(r.reservation_time).toLocaleDateString("en-CA") : "";
+        const today = new Date().toLocaleDateString("en-CA");
+        const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString("en-CA");
+        const dateOk = dateFilter === "ALL" || (dateFilter === "TODAY" && day === today) || (dateFilter === "TOMORROW" && day === tomorrow) || (dateFilter === "PAST" && day < today) || (dateFilter === "UPCOMING" && day >= today);
+        return (status === "ALL" || r.status === status) && dateOk && searchable.includes(search.toLowerCase());
       }),
-    [rows, status, search],
+    [rows, status, search, dateFilter],
   );
 
   const update = async (id, next) => {
@@ -101,6 +103,7 @@ export default function AdminReservations() {
                 <option key={s}>{s}</option>
               ))}
             </Form.Select>
+            <Form.Select size="sm" style={{ maxWidth: 170 }} value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}><option value="ALL">All dates</option><option value="TODAY">Today</option><option value="TOMORROW">Tomorrow</option><option value="UPCOMING">Today onwards</option><option value="PAST">Past dates</option></Form.Select>
             <Form.Control
               size="sm"
               style={{ maxWidth: 320 }}
