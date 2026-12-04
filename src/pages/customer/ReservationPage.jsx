@@ -79,12 +79,11 @@ export default function ReservationPage() {
       tables.filter(
         (table) =>
           table.is_active !== false &&
-          String(table.status || "").toUpperCase() === "AVAILABLE" &&
-          true,
+          String(table.status || "").toUpperCase() === "AVAILABLE",
       ),
     [tables, guests],
   );
-  const selectedTable = tables.find(
+  const selectedTable = availableTables.find(
     (table) => table._id === selectedTableId,
   );
 
@@ -221,8 +220,7 @@ export default function ReservationPage() {
                 <p className="text-muted small">Loading tables...</p>
               ) : availableTables.length === 0 ? (
                 <p className="text-muted small">
-                  No currently available tables match this party size. Please
-                  choose another guest count or contact the restaurant.
+                  No tables are currently marked available. Please choose another time or contact the restaurant.
                 </p>
               ) : (
                 <div
@@ -238,7 +236,7 @@ export default function ReservationPage() {
                       className={`dr-table-tile ${selectedTableId === table._id ? "selected" : ""}`}
                       onClick={() => setSelectedTableId(table._id)}
                     >
-                      <div aria-hidden="true">🍽️</div>
+                      <SmartImage src={table.image_url || table.design_id} alt={table.table_number} fallback="" style={{ width: "100%", height: 62, objectFit: "cover", borderRadius: 8, marginBottom: 6 }} />
                       <div className="dr-table-tile__name">
                         {table.table_number}
                       </div>
