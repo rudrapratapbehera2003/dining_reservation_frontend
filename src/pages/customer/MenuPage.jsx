@@ -14,10 +14,6 @@ const CATEGORIES = [
   "Desserts",
   "Beverages",
 ];
-const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-  .toISOString()
-  .slice(0, 10);
-
 export default function MenuPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
