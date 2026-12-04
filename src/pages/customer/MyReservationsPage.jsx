@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Container, Card, Badge, Button, Row, Col } from "react-bootstrap";
 import { reservationsApi } from "../../api";
 import { useAuthStore } from "../../store/authStore";
+import SmartImage from "../../components/SmartImage";
 
 const MyReservationsPage = () => {
   const user = useAuthStore((state) => state.user);
@@ -77,7 +78,9 @@ const MyReservationsPage = () => {
               <Col key={r._id} xs={12} lg={6}>
                 <Card className="dr-card border-0 h-100">
                   <Card.Body>
-                    <div className="d-flex flex-wrap justify-content-between gap-2 align-items-start">
+                    <div className="d-flex flex-wrap gap-3 align-items-start">
+                      <SmartImage src={r.table_image_url || r.table?.image_url || r.table?.design_id} alt={`Table ${r.table_number || ""}`} fallback="" style={{ width: 132, height: 112, objectFit: "cover", borderRadius: 12 }} />
+                      <div className="flex-grow-1 d-flex flex-wrap justify-content-between gap-2 align-items-start">
                       <div>
                         <h5 className="mb-1">
                           {date && !Number.isNaN(date.getTime())
@@ -85,7 +88,7 @@ const MyReservationsPage = () => {
                             : "Date unavailable"}
                         </h5>
                         <div className="text-muted small">
-                          Table: {r.table_number || r.table_id} ·{" "}
+                          Table: {r.table_number || "—"} ·{" "}
                           {r.guest_count} guests
                         </div>
                         {r.special_request && (
@@ -103,6 +106,7 @@ const MyReservationsPage = () => {
                       >
                         {status}
                       </Badge>
+                      </div>
                     </div>
                   </Card.Body>
                 </Card>
