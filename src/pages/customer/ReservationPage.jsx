@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { reservationsApi, tablesApi } from "../../api";
 import { useAuthStore } from "../../store/authStore";
+import SmartImage from "../../components/SmartImage";
+import { Link } from "react-router-dom";
 
 const DINING_AMBIANCE_IMAGE =
   "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80";
@@ -77,11 +79,9 @@ export default function ReservationPage() {
       tables.filter(
         (table) =>
           table.is_active !== false &&
-          String(table.status || "").toUpperCase() === "AVAILABLE" &&
-          Number(table.capacity) >= guests &&
-          Number(table.min_capacity || 1) <= guests,
+          String(table.status || "").toUpperCase() === "AVAILABLE",
       ),
-    [tables, guests],
+    [tables],
   );
   const selectedTable = availableTables.find(
     (table) => table._id === selectedTableId,
@@ -150,14 +150,12 @@ export default function ReservationPage() {
         )}
         {confirmed ? (
           <div className="text-center py-4">
-            <h2>Reservation request received</h2>
-            <p>Your booking is now awaiting restaurant confirmation.</p>
-            <button
-              className="dr-confirm-btn"
-              onClick={() => navigate("/my-bookings")}
-            >
-              View My Reservations
-            </button>
+            <h2>Reservation successfully added!</h2>
+            <p>Your reservation has been added and is awaiting restaurant confirmation. Go to the Menu page to add dishes to this reservation.</p>
+            <div className="d-grid gap-2">
+              <Link className="dr-confirm-btn text-center text-decoration-none" to="/menu">Go to Menu and add food →</Link>
+              <button className="btn btn-outline-secondary" onClick={() => navigate("/my-bookings")}>View My Bookings</button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleConfirmBooking}>
@@ -202,7 +200,7 @@ export default function ReservationPage() {
                   setSelectedTableId("");
                 }}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
+                {Array.from({ length: 20 }, (_, index) => index + 1).map((n) => (
                   <option key={n} value={n}>
                     {n} {n === 1 ? "Person" : "People"}
                   </option>
@@ -212,7 +210,7 @@ export default function ReservationPage() {
             <div className="mt-3">
               <div className="d-flex align-items-center justify-content-between mb-2">
                 <span className="small fw-semibold">
-                  Available tables (based on capacity and current table status)
+                  Available tables (availability and reservation conflicts)
                 </span>
                 {loadingTables && (
                   <span className="small text-muted">Loading...</span>
@@ -222,8 +220,7 @@ export default function ReservationPage() {
                 <p className="text-muted small">Loading tables...</p>
               ) : availableTables.length === 0 ? (
                 <p className="text-muted small">
-                  No currently available tables match this party size. Please
-                  choose another guest count or contact the restaurant.
+                  No tables are currently marked available. Please choose another time or contact the restaurant.
                 </p>
               ) : (
                 <div
@@ -239,7 +236,7 @@ export default function ReservationPage() {
                       className={`dr-table-tile ${selectedTableId === table._id ? "selected" : ""}`}
                       onClick={() => setSelectedTableId(table._id)}
                     >
-                      <div aria-hidden="true">🍽️</div>
+                      <SmartImage src={table.image_url || table.design_id} alt={table.table_number} fallback="" style={{ width: "100%", height: 62, objectFit: "cover", borderRadius: 8, marginBottom: 6 }} />
                       <div className="dr-table-tile__name">
                         {table.table_number}
                       </div>
@@ -280,18 +277,11 @@ export default function ReservationPage() {
         )}
       </div>
       <aside className="dr-reserve-aside">
-        <img
-          src={selectedTable?.design_id || DINING_AMBIANCE_IMAGE}
-          alt={
-            selectedTable
-              ? `Selected ${selectedTable.table_number} table design`
-              : "Restaurant dining room"
-          }
+        <SmartImage
+          src={selectedTable?.image_url || selectedTable?.design_id}
+          fallback={DINING_AMBIANCE_IMAGE}
+          alt={selectedTable ? `Selected ${selectedTable.table_number} table design` : "Restaurant dining room"}
           className="dr-reserve-aside__photo"
-          onError={(event) => {
-            event.currentTarget.onerror = null;
-            event.currentTarget.src = DINING_AMBIANCE_IMAGE;
-          }}
         />
         <div className="dr-summary-card">
           <h2>Booking Summary</h2>

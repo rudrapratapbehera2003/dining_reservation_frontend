@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card, Badge, Form, Button, Row, Col } from "react-bootstrap";
 import { reservationsApi, ordersApi } from "../../api";
+import SmartImage from "../../components/SmartImage";
 
 const STATUSES = ["PENDING", "PREPARING", "SERVED", "COMPLETED", "CANCELLED"];
 const badgeVariant = (status) =>
@@ -18,6 +19,7 @@ export default function AdminOrders() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
+  const [dateFilter, setDateFilter] = useState("ALL");
 
   const load = async () => {
     setLoading(true);
@@ -68,12 +70,14 @@ export default function AdminOrders() {
         ]
           .join(" ")
           .toLowerCase();
-        return (
-          (status === "ALL" || order.status === status) &&
-          query.includes(search.toLowerCase())
-        );
+        const orderDate = order.created_at || order.reservation_time;
+        const day = orderDate ? new Date(orderDate).toLocaleDateString("en-CA") : "";
+        const today = new Date().toLocaleDateString("en-CA");
+        const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString("en-CA");
+        const dateOk = dateFilter === "ALL" || (dateFilter === "TODAY" && day === today) || (dateFilter === "TOMORROW" && day === tomorrow) || (dateFilter === "PAST" && day < today) || (dateFilter === "UPCOMING" && day >= today);
+        return (status === "ALL" || order.status === status) && dateOk && query.includes(search.toLowerCase());
       }),
-    [orders, search, status],
+    [orders, search, status, dateFilter],
   );
 
   const update = async (id, nextStatus) => {
@@ -112,6 +116,7 @@ export default function AdminOrders() {
             <option key={s}>{s}</option>
           ))}
         </Form.Select>
+        <Form.Select size="sm" style={{ maxWidth: 170 }} value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}><option value="ALL">All dates</option><option value="TODAY">Today</option><option value="TOMORROW">Tomorrow</option><option value="UPCOMING">Today onwards</option><option value="PAST">Past dates</option></Form.Select>
         <Form.Control
           size="sm"
           style={{ maxWidth: 320 }}
@@ -145,9 +150,8 @@ export default function AdminOrders() {
                         </h5>
                         <div className="small text-muted">
                           Table {order.table_number || "—"} ·{" "}
-                          {order.reservation_time
-                            ? new Date(order.reservation_time).toLocaleString()
-                            : "Reservation time unavailable"}
+                          {order.reservation_time ? "Reservation " + new Date(order.reservation_time).toLocaleString() : "Reservation time unavailable"} ·{" "}
+                          {order.created_at ? "Ordered " + new Date(order.created_at).toLocaleString() : "Order time unavailable"}
                         </div>
                       </div>
                       <Badge
@@ -181,20 +185,7 @@ export default function AdminOrders() {
                           className="d-flex align-items-center gap-3 border-top pt-2"
                         >
                           {item.image_url ? (
-                            <img
-                              src={item.image_url}
-                              alt={item.name || "Ordered dish"}
-                              loading="lazy"
-                              style={{
-                                width: 58,
-                                height: 58,
-                                objectFit: "cover",
-                                borderRadius: 10,
-                              }}
-                              onError={(e) => {
-                                e.currentTarget.style.visibility = "hidden";
-                              }}
-                            />
+                            <SmartImage src={item.image_url} alt={item.name || "Ordered dish"} fallback="" style={{ width: 58, height: 58, objectFit: "cover", borderRadius: 10 }} />
                           ) : (
                             <div
                               className="rounded bg-light d-flex align-items-center justify-content-center text-muted"

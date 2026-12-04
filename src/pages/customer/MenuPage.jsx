@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { menuApi, reservationsApi, ordersApi } from "../../api";
 import { useAuthStore } from "../../store/authStore";
+import SmartImage from "../../components/SmartImage";
 
 const MENU_BANNER_IMAGE =
   "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80";
@@ -13,10 +14,6 @@ const CATEGORIES = [
   "Desserts",
   "Beverages",
 ];
-const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-  .toISOString()
-  .slice(0, 10);
-
 export default function MenuPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
@@ -71,7 +68,7 @@ export default function MenuPage() {
           if (active) {
             const eligible = (r?.data?.reservations || []).filter(
               (x) =>
-                x.reservation_time?.slice(0, 10) === today &&
+                new Date(x.reservation_time) >= new Date(new Date().setHours(0, 0, 0, 0)) &&
                 !["COMPLETED", "CANCELLED"].includes(x.status),
             );
             setReservations(eligible);
@@ -121,7 +118,7 @@ export default function MenuPage() {
       setFeedback({
         type: "danger",
         message:
-          "You need an active reservation for today before placing an order.",
+          "You need an upcoming active reservation before placing an order.",
       });
       return;
     }
@@ -145,7 +142,7 @@ export default function MenuPage() {
         message:
           e?.response?.data?.message ||
           Object.values(e?.response?.data?.errors || {})[0] ||
-          "Order could not be placed. Please verify your reservation date and status.",
+          "Order could not be placed. Please verify your selected reservation and item availability.",
       });
     } finally {
       setSubmitting(false);
@@ -231,8 +228,9 @@ export default function MenuPage() {
           <div className="dr-menu-page-grid">
             {visible.map((d) => (
               <article key={d._id} className="dr-dish-card">
-                <img
-                  src={d.image_url || MENU_BANNER_IMAGE}
+                <SmartImage
+                  src={d.image_url}
+                  fallback={MENU_BANNER_IMAGE}
                   alt={d.name}
                   className="dr-dish-card__img"
                 />
@@ -289,16 +287,14 @@ export default function MenuPage() {
                 style={{ maxWidth: 240 }}
                 value={reservationId}
                 onChange={(e) => setReservationId(e.target.value)}
-                aria-label="Select today's reservation"
+                aria-label="Select a reservation"
               >
                 <option value="">Select today's reservation</option>
                 {reservations.map((r) => (
                   <option key={r._id} value={r._id}>
-                    {new Date(r.reservation_time).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}{" "}
-                    · {r._id.slice(-6)}
+                    {new Date(r.reservation_time).toLocaleString([], {
+                      month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+                    })} · Table {r.table_number || "—"}
                   </option>
                 ))}
               </select>

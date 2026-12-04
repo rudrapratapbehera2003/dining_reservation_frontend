@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Card, Table, Badge, Button, Modal, Form } from "react-bootstrap";
 import { menuApi } from "../../api";
+import SmartImage from "../../components/SmartImage";
 
 const EMPTY = {
   item_name: "",
@@ -100,6 +101,7 @@ export default function AdminMenu() {
                 <tr>
                   <th>Image</th>
                   <th>Name</th>
+                  <th>Description</th>
                   <th>Category</th>
                   <th>Price</th>
                   <th>Status</th>
@@ -110,22 +112,10 @@ export default function AdminMenu() {
                 {items.map((item) => (
                   <tr key={item._id}>
                     <td>
-                      {item.image_url ? (
-                        <img
-                          src={item.image_url}
-                          alt=""
-                          style={{
-                            width: 48,
-                            height: 48,
-                            objectFit: "cover",
-                            borderRadius: 8,
-                          }}
-                        />
-                      ) : (
-                        "—"
-                      )}
+                      <SmartImage src={item.image_url} alt={item.item_name} fallback="" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8 }} />
                     </td>
-                    <td>{item.item_name}</td>
+                    <td><strong>{item.item_name}</strong></td>
+                    <td style={{ minWidth: 220, maxWidth: 340 }}>{item.description || "—"}</td>
                     <td>{item.category}</td>
                     <td>{Number(item.price).toFixed(2)}</td>
                     <td>

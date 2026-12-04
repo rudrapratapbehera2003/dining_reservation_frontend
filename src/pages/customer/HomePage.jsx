@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { menuApi } from "../../api";
+import SmartImage from "../../components/SmartImage";
 
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=80";
@@ -110,7 +111,7 @@ export default function HomePage() {
               value={guests}
               onChange={(e) => setGuests(e.target.value)}
             >
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
+              {Array.from({ length: 20 }, (_, index) => index + 1).map((n) => (
                 <option key={n} value={n}>
                   {n} {n === 1 ? "Person" : "People"}
                 </option>
@@ -147,8 +148,9 @@ export default function HomePage() {
           <div className="dr-menu-grid">
             {featuredDishes.map((dish) => (
               <article key={dish._id} className="dr-dish-card">
-                <img
-                  src={dish.image_url || BANNER_IMAGE}
+                <SmartImage
+                  src={dish.image_url}
+                  fallback={BANNER_IMAGE}
                   alt={dish.item_name}
                   className="dr-dish-card__img"
                 />

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card, Table, Badge, Form, Button } from "react-bootstrap";
 import { reservationsApi } from "../../api";
+import SmartImage from "../../components/SmartImage";
 
 const STATUSES = ["PENDING", "CONFIRMED", "SEATED", "COMPLETED", "CANCELLED"];
 const badgeVariant = (status) =>
@@ -18,6 +19,7 @@ export default function AdminReservations() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("ALL");
   const [search, setSearch] = useState("");
+  const [dateFilter, setDateFilter] = useState("ALL");
 
   const load = async () => {
     setLoading(true);
@@ -54,12 +56,13 @@ export default function AdminReservations() {
         ]
           .join(" ")
           .toLowerCase();
-        return (
-          (status === "ALL" || r.status === status) &&
-          searchable.includes(search.toLowerCase())
-        );
+        const day = r.reservation_time ? new Date(r.reservation_time).toLocaleDateString("en-CA") : "";
+        const today = new Date().toLocaleDateString("en-CA");
+        const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString("en-CA");
+        const dateOk = dateFilter === "ALL" || (dateFilter === "TODAY" && day === today) || (dateFilter === "TOMORROW" && day === tomorrow) || (dateFilter === "PAST" && day < today) || (dateFilter === "UPCOMING" && day >= today);
+        return (status === "ALL" || r.status === status) && dateOk && searchable.includes(search.toLowerCase());
       }),
-    [rows, status, search],
+    [rows, status, search, dateFilter],
   );
 
   const update = async (id, next) => {
@@ -101,6 +104,7 @@ export default function AdminReservations() {
                 <option key={s}>{s}</option>
               ))}
             </Form.Select>
+            <Form.Select size="sm" style={{ maxWidth: 170 }} value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}><option value="ALL">All dates</option><option value="TODAY">Today</option><option value="TOMORROW">Tomorrow</option><option value="UPCOMING">Today onwards</option><option value="PAST">Past dates</option></Form.Select>
             <Form.Control
               size="sm"
               style={{ maxWidth: 320 }}
@@ -163,10 +167,10 @@ export default function AdminReservations() {
                           : "—"}
                       </td>
                       <td>
-                        <strong>{r.table_number || "—"}</strong>
+                        <div className="d-flex align-items-center gap-2"><SmartImage src={r.table?.image_url || r.table_design_url} alt={r.table_number || "Table"} fallback="" style={{ width: 44, height: 40, objectFit: "cover", borderRadius: 7 }} /><div><strong>{r.table_number || "—"}</strong>
                         {r.table?.zone && (
                           <div className="small text-muted">{r.table.zone}</div>
-                        )}
+                        )}</div></div>
                       </td>
                       <td>{r.guest_count ?? "—"}</td>
                       <td className="small" style={{ minWidth: 150 }}>
