@@ -70,7 +70,8 @@ export default function AdminOrders() {
         ]
           .join(" ")
           .toLowerCase();
-        const day = order.reservation_time ? new Date(order.reservation_time).toLocaleDateString("en-CA") : "";
+        const orderDate = order.created_at || order.reservation_time;
+        const day = orderDate ? new Date(orderDate).toLocaleDateString("en-CA") : "";
         const today = new Date().toLocaleDateString("en-CA");
         const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString("en-CA");
         const dateOk = dateFilter === "ALL" || (dateFilter === "TODAY" && day === today) || (dateFilter === "TOMORROW" && day === tomorrow) || (dateFilter === "PAST" && day < today) || (dateFilter === "UPCOMING" && day >= today);
@@ -149,9 +150,8 @@ export default function AdminOrders() {
                         </h5>
                         <div className="small text-muted">
                           Table {order.table_number || "—"} ·{" "}
-                          {order.reservation_time
-                            ? new Date(order.reservation_time).toLocaleString()
-                            : "Reservation time unavailable"}
+                          {order.reservation_time ? "Reservation " + new Date(order.reservation_time).toLocaleString() : "Reservation time unavailable"} ·{" "}
+                          {order.created_at ? "Ordered " + new Date(order.created_at).toLocaleString() : "Order time unavailable"}
                         </div>
                       </div>
                       <Badge
