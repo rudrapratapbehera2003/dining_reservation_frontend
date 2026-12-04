@@ -142,7 +142,7 @@ export default function MenuPage() {
         message:
           e?.response?.data?.message ||
           Object.values(e?.response?.data?.errors || {})[0] ||
-          "Order could not be placed. Please verify your reservation date and status.",
+          "Order could not be placed. Please verify your selected reservation and item availability.",
       });
     } finally {
       setSubmitting(false);
