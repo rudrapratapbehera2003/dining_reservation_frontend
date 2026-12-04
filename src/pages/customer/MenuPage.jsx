@@ -72,7 +72,7 @@ export default function MenuPage() {
           if (active) {
             const eligible = (r?.data?.reservations || []).filter(
               (x) =>
-                x.reservation_time?.slice(0, 10) === today &&
+                new Date(x.reservation_time) >= new Date(new Date().setHours(0, 0, 0, 0)) &&
                 !["COMPLETED", "CANCELLED"].includes(x.status),
             );
             setReservations(eligible);
@@ -122,7 +122,7 @@ export default function MenuPage() {
       setFeedback({
         type: "danger",
         message:
-          "You need an active reservation for today before placing an order.",
+          "You need an upcoming active reservation before placing an order.",
       });
       return;
     }
@@ -291,16 +291,14 @@ export default function MenuPage() {
                 style={{ maxWidth: 240 }}
                 value={reservationId}
                 onChange={(e) => setReservationId(e.target.value)}
-                aria-label="Select today's reservation"
+                aria-label="Select a reservation"
               >
                 <option value="">Select today's reservation</option>
                 {reservations.map((r) => (
                   <option key={r._id} value={r._id}>
-                    {new Date(r.reservation_time).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}{" "}
-                    · {r.table_number || "Reservation"}
+                    {new Date(r.reservation_time).toLocaleString([], {
+                      month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+                    })} · Table {r.table_number || "—"}
                   </option>
                 ))}
               </select>
