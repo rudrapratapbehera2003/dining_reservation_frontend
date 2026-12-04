@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card, Table, Badge, Form, Button } from "react-bootstrap";
 import { reservationsApi } from "../../api";
+import SmartImage from "../../components/SmartImage";
 
 const STATUSES = ["PENDING", "CONFIRMED", "SEATED", "COMPLETED", "CANCELLED"];
 const badgeVariant = (status) =>
@@ -166,7 +167,7 @@ export default function AdminReservations() {
                           : "—"}
                       </td>
                       <td>
-                        <strong>{r.table_number || "—"}</strong>
+                        <div className="d-flex align-items-center gap-2"><SmartImage src={r.table?.image_url || r.table_design_url} alt={r.table_number || "Table"} fallback="" style={{ width: 44, height: 40, objectFit: "cover", borderRadius: 7 }} /><div><strong>{r.table_number || "—"}</strong>
                         {r.table?.zone && (
                           <div className="small text-muted">{r.table.zone}</div>
                         )}
