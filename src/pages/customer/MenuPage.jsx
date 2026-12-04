@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { menuApi, reservationsApi, ordersApi } from "../../api";
 import { useAuthStore } from "../../store/authStore";
+import SmartImage from "../../components/SmartImage";
 
 const MENU_BANNER_IMAGE =
   "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80";
@@ -231,8 +232,9 @@ export default function MenuPage() {
           <div className="dr-menu-page-grid">
             {visible.map((d) => (
               <article key={d._id} className="dr-dish-card">
-                <img
-                  src={d.image_url || MENU_BANNER_IMAGE}
+                <SmartImage
+                  src={d.image_url}
+                  fallback={MENU_BANNER_IMAGE}
                   alt={d.name}
                   className="dr-dish-card__img"
                 />
@@ -298,7 +300,7 @@ export default function MenuPage() {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}{" "}
-                    · {r._id.slice(-6)}
+                    · {r.table_number || "Reservation"}
                   </option>
                 ))}
               </select>
