@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card, Badge, Form, Button, Row, Col } from "react-bootstrap";
 import { reservationsApi, ordersApi } from "../../api";
+import SmartImage from "../../components/SmartImage";
 
 const STATUSES = ["PENDING", "PREPARING", "SERVED", "COMPLETED", "CANCELLED"];
 const badgeVariant = (status) =>
@@ -184,20 +185,7 @@ export default function AdminOrders() {
                           className="d-flex align-items-center gap-3 border-top pt-2"
                         >
                           {item.image_url ? (
-                            <img
-                              src={item.image_url}
-                              alt={item.name || "Ordered dish"}
-                              loading="lazy"
-                              style={{
-                                width: 58,
-                                height: 58,
-                                objectFit: "cover",
-                                borderRadius: 10,
-                              }}
-                              onError={(e) => {
-                                e.currentTarget.style.visibility = "hidden";
-                              }}
-                            />
+                            <SmartImage src={item.image_url} alt={item.name || "Ordered dish"} fallback="" style={{ width: 58, height: 58, objectFit: "cover", borderRadius: 10 }} />
                           ) : (
                             <div
                               className="rounded bg-light d-flex align-items-center justify-content-center text-muted"
