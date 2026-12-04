@@ -111,7 +111,7 @@ export default function HomePage() {
               value={guests}
               onChange={(e) => setGuests(e.target.value)}
             >
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
+              {Array.from({ length: 20 }, (_, index) => index + 1).map((n) => (
                 <option key={n} value={n}>
                   {n} {n === 1 ? "Person" : "People"}
                 </option>
