@@ -4,7 +4,6 @@ import {
   FiCalendar,
   FiShoppingBag,
   FiClock,
-  FiCheckCircle,
   FiUsers,
   FiPhone,
 } from "react-icons/fi";
