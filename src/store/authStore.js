@@ -21,6 +21,6 @@ export const useAuthStore = create((set, get) => ({
 
   logout: () => set({ user: null, isAuthenticated: false, isLoading: false }),
 
-  isAdmin: () => String(get().user?.role || '').toLowerCase() === 'admin',
-  isCustomer: () => String(get().user?.role || '').toLowerCase() === 'customer',
+  isAdmin: () => String(get().user?.role || '').trim().toLowerCase() === 'admin',
+  isCustomer: () => String(get().user?.role || '').trim().toLowerCase() === 'customer',
 }))

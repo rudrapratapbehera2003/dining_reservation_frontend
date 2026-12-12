@@ -14,6 +14,8 @@ export default function CustomerLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
+  const isAdmin = String(user?.role || "").trim().toLowerCase() === "admin";
+
   useEffect(() => { setMenuOpen(false); setProfileOpen(false); }, [location.pathname]);
 
   const handleLogout = async () => {
@@ -29,11 +31,13 @@ export default function CustomerLayout() {
         <Link to="/" className="dr-brand"><span className="dr-brand__title">DineReserve</span><span className="dr-brand__tag">Reserve • Dine • Enjoy</span></Link>
         <nav aria-label="Primary Navigation"><ul className="dr-nav-links">{links.map(([to, label]) => <li key={to}><NavLink to={to} end={to === "/"} className={({ isActive }) => isActive ? "active" : ""}>{label}</NavLink></li>)}</ul></nav>
         <div className="dr-nav-actions">
+          {user && isAdmin && <Link to="/admin" className="btn btn-sm btn-outline-warning text-nowrap" style={{ borderColor: "var(--dr-gold)", color: "var(--dr-gold)" }}>Admin Panel</Link>}
           <div className="dr-profile-wrap">
             <button type="button" className="dr-profile-trigger" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)}><FiUser size={18} /><span>{user ? displayName : "Account"}</span><FiChevronDown size={14} /></button>
             {profileOpen && <div className="dr-profile-menu">
               {user ? <>
-                <div className="dr-profile-summary"><strong>{displayName}</strong><span>{user.email || "Email not available"}</span>{user.phone && <span>{user.phone}</span>}<small>{user.role || "Customer"}</small></div>
+                <div className="dr-profile-summary"><strong>{displayName}</strong><span>{user.email || "Email not available"}</span>{user.phone && <span>{user.phone}</span>}<small>{isAdmin ? "Admin" : "Customer"}</small></div>
+                {isAdmin && <Link to="/admin" onClick={() => setProfileOpen(false)}>Open Admin Panel</Link>}
                 <Link to="/my-bookings" onClick={() => setProfileOpen(false)}>My Bookings</Link>
                 <Link to="/orders" onClick={() => setProfileOpen(false)}>My Orders</Link>
                 <button type="button" onClick={handleLogout}>Sign Out</button>
@@ -43,7 +47,7 @@ export default function CustomerLayout() {
           <button type="button" className="dr-mobile-toggle" aria-label="Toggle navigation menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>{menuOpen ? "✕" : "☰"}</button>
         </div>
       </div>
-      <div className={"dr-mobile-drawer " + (menuOpen ? "open" : "")}><ul>{links.map(([to, label]) => <li key={to}><NavLink to={to} end={to === "/"} onClick={() => setMenuOpen(false)} className={({ isActive }) => isActive ? "active" : ""}>{label}</NavLink></li>)}{user ? <li><button type="button" className="btn btn-link" onClick={handleLogout}>Sign Out</button></li> : <li><Link to="/login">Sign In</Link></li>}</ul></div>
+      <div className={"dr-mobile-drawer " + (menuOpen ? "open" : "")}><ul>{links.map(([to, label]) => <li key={to}><NavLink to={to} end={to === "/"} onClick={() => setMenuOpen(false)} className={({ isActive }) => isActive ? "active" : ""}>{label}</NavLink></li>)}{user && isAdmin && <li><Link to="/admin" onClick={() => setMenuOpen(false)}>Admin Panel</Link></li>}{user ? <li><button type="button" className="btn btn-link" onClick={handleLogout}>Sign Out</button></li> : <li><Link to="/login">Sign In</Link></li>}</ul></div>
     </header>
     <main style={{ width: "100%" }}><Outlet /></main>
     <footer className="dr-footer"><div className="dr-footer__inner">
